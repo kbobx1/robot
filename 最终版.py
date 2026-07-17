@@ -111,37 +111,52 @@ while True:
         # 验证码识别 + 填写（增加重试）
         captcha_retry = 3
         while captcha_retry > 0:
-            # 获取验证码图片
-            captcha_img = wait.until(EC.presence_of_element_located((By.XPATH, '//img[contains(@src,"/ic-web/captcha")]')))
-            captcha_img.screenshot("captcha.png")
-            with open("captcha.png", "rb") as f:
-                captcha_code = ocr.classification(f.read())
-            print("OCR识别结果：", captcha_code)
-            # 填写验证码
-            inputs = a1.find_elements(By.XPATH, '//input[@type="text"]')
-            inputs[5].clear()
-            inputs[5].send_keys(captcha_code)
-            time.sleep(1)
+            try:
+                # 获取验证码图片
+                captcha_img = wait.until(EC.presence_of_element_located((By.XPATH, '//img[contains(@src,"/ic-web/captcha")]')))
+                captcha_img.screenshot("captcha.png")
+                with open("captcha.png", "rb") as f:
+                    captcha_code = ocr.classification(f.read())
+                print("OCR识别结果：", captcha_code)
 
-            # 提交预约
-            submit_btn = wait.until(EC.element_to_be_clickable((By.XPATH, '//button[.//span[text()="提交"]]')))
-            a1.execute_script("arguments[0].click();", submit_btn)
-            print("已点击提交")
-            time.sleep(2)
-            msg_list = a1.find_elements(By.CLASS_NAME, "el-message__content")
-            current_success = False
-            for box in msg_list:
-                if "预约提交成功" in box.text:
-                    success_flag = True
-                    current_success = True
-                    print("预约成功！")
+                # 填写验证码（取最后一个 text 输入框，避免硬编码索引）
+                inputs = a1.find_elements(By.XPATH, '//input[@type="text"]')
+                if not inputs:
+                    print("未找到验证码输入框")
+                    captcha_retry -= 1
+                    continue
+                captcha_input = inputs[-1]
+                captcha_input.clear()
+                captcha_input.send_keys(captcha_code)
+                time.sleep(1)
+
+                # 提交预约
+                submit_btn = wait.until(EC.element_to_be_clickable((By.XPATH, '//button[.//span[text()="提交"]]')))
+                a1.execute_script("arguments[0].click();", submit_btn)
+                print("已点击提交")
+                time.sleep(2)
+
+                # 检查结果消息
+                msg_list = a1.find_elements(By.CLASS_NAME, "el-message__content")
+                current_success = False
+                for box in msg_list:
+                    if "预约提交成功" in box.text:
+                        success_flag = True
+                        current_success = True
+                        print("预约成功！")
+                        break
+
+                if current_success:
                     break
-
-            if current_success:
-                break
-            else:
+                else:
+                    # 验证码错误或其他业务失败
+                    captcha_retry -= 1
+                    print(f"验证码错误，剩余重试次数：{captcha_retry}")
+            except Exception as e:
+                # 页面异常（元素丢失、网络抖动等）
                 captcha_retry -= 1
-                print(f"剩余重试次数：{captcha_retry}")
+                print(f"验证码流程异常：{e}，剩余重试次数：{captcha_retry}")
+                time.sleep(1)
     if success_flag:
         print("任务完成，程序退出")
         break
