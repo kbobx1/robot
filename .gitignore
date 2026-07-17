@@ -1,0 +1,21 @@
+# 环境变量（含敏感信息）
+.env
+
+# 验证码截图（运行时生成）
+captcha.png
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# IDE
+.idea/
+.vscode/
+
+# 浏览器驱动
+msedgedriver.exe
+
+# 虚拟环境
+venv/
+.venv/
