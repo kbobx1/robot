@@ -15,6 +15,7 @@ app.py —— 图书馆抢座机器人网页版（Flask + SSE + 静态页面）
 import json
 import os
 import queue
+import sys
 import threading
 import time
 from collections import deque
@@ -252,10 +253,31 @@ def logs_stream():
 
 # ---------------- 入口 ----------------
 def main():
+    # Windows 控制台 UTF-8 输出，避免中文乱码
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
     load_dotenv()
     host = os.getenv("HOST", "0.0.0.0")
     port = int(os.getenv("PORT", "5000"))
-    push_log(f"图书馆抢座机器人已启动：http://127.0.0.1:{port}（局域网 http://{_lan_ip()}:{port}）", "success")
+    lan_ip = _lan_ip()
+
+    print("=" * 58)
+    print("  图书馆抢座机器人已启动")
+    print("=" * 58)
+    print(f"  本机网页地址   : http://127.0.0.1:{port}")
+    print(f"  移动端/局域网 : http://{lan_ip}:{port}")
+    print("=" * 58)
+    print("  提示：")
+    print("   1. 抢座时浏览器会在这台电脑上打开执行。")
+    print("   2. 手机等设备连接同一 WiFi，可用上面的局域网地址访问。")
+    print("   3. 关闭本窗口即可停止服务。")
+    print("=" * 58)
+
+    push_log(f"图书馆抢座机器人已启动：http://127.0.0.1:{port}（局域网 http://{lan_ip}:{port}）", "success")
 
     from waitress import serve
     serve(app, host=host, port=port, threads=16)

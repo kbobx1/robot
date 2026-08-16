@@ -83,6 +83,7 @@ class SeatGrabberConfig:
         self.login_timeout = login_timeout
         self.headless = headless
         self.max_consecutive_errors = max_consecutive_errors
+        self.captcha_path = "captcha.png"  # 验证码截图保存路径
 
     @classmethod
     def from_env(cls) -> "SeatGrabberConfig":
@@ -248,57 +249,39 @@ class SeatGrabber:
 
     # ---------- 抢座 ----------
     def _grab_seat(self, driver) -> bool:
-        """轮询空座，直到点击成功并确认预约窗口打开，返回 True；被抢则继续轮询。"""
+        """轮询空座：找到绿色空座立即点击返回 True。"""
         self.stage = "polling"
         self._log("开始轮询空座...")
-        map_miss = 0
         while True:
             self._check_stop()
             try:
-                try:
-                    self.wait.until(EC.presence_of_element_located(SELECTORS["seat_map"]))
-                except TimeoutException:
-                    map_miss += 1
-                    self._log(f"座位图未加载（连续第 {map_miss} 次）", "warning")
-                    if map_miss >= 3:
-                        self._recover_session(driver)
-                        map_miss = 0
-                    time.sleep(5)
-                    driver.refresh()
-                    continue
-                map_miss = 0
+                self.wait.until(EC.presence_of_element_located((By.XPATH, '//div[@data-v-4a18570c]')))
+                # 座位是异步渲染的，最多等 8 秒、每秒查一次，捕捉绿色空座
+                free_seats = []
+                for _ in range(8):
+                    free_seats = driver.find_elements(By.XPATH, '//div[@data-v-4a18570c and contains(@class,"green")]')
+                    if free_seats:
+                        break
+                    time.sleep(1)
 
-                free_seats = driver.find_elements(*SELECTORS["free_seat"])
-                if free_seats:
-                    seat = free_seats[0]
-                    seat_name = seat.get_attribute("title") or "未知座位"
-                    self._log(f"发现空座：{seat_name}，点击进入预约", "success")
-                    driver.execute_script("arguments[0].click();", seat)
-                    # 抢座确认：等预约窗口（时间输入框）出现
-                    try:
-                        self.wait.until(EC.presence_of_element_located(SELECTORS["time_inputs"]))
-                        self._log("预约窗口已打开", "info")
-                        return True
-                    except TimeoutException:
-                        self._log("座位可能已被抢走，回到轮询", "warning")
-                        driver.refresh()
-                        time.sleep(2)
-                        continue
+                if len(free_seats) > 0:
+                    target_seat = free_seats[0]
+                    seat_name = target_seat.get_attribute("title")
+                    self._log(f"有座啦！！发现空座：{seat_name}", "success")
+                    driver.execute_script("arguments[0].click();", target_seat)
+                    self._log("已点击座位，进入预约流程")
+                    return True
                 else:
                     self.poll_count += 1
                     if self.poll_count % 40 == 0:
-                        self._log(f"心跳：暂无空座，已轮询 {self.poll_count} 次", "info")
+                        self._log(f"还是没座，已轮询 {self.poll_count} 次", "info")
                     wait_sec = random.uniform(self.config.poll_min, self.config.poll_max)
                     time.sleep(wait_sec)
                     driver.refresh()
             except StopRequested:
                 raise
             except Exception as e:
-                map_miss += 1
                 self._log(f"查座位异常：{e}", "error")
-                if map_miss >= 3:
-                    self._recover_session(driver)
-                    map_miss = 0
                 time.sleep(5)
                 driver.refresh()
 
@@ -418,16 +401,21 @@ class SeatGrabber:
             self._log("已点击提交")
             time.sleep(2)
 
-            msgs = driver.find_elements(*SELECTORS["message"])
-            texts = [m.text.strip() for m in msgs if m.text and m.text.strip()]
-            if texts:
-                self._log("页面消息：" + " | ".join(texts))
+            # 等待结果出现（消息 toast 或成功弹窗），最多约 5 秒
+            joined = ""
+            for _ in range(5):
+                time.sleep(1)
+                joined = self._collect_result_text(driver)
+                if joined:
+                    break
+            if joined:
+                self._log("页面消息：" + joined)
             else:
                 self._log("页面无消息提示")
-            joined = " ".join(texts)
 
-            if "预约提交成功" in joined or "预约成功" in joined:
+            if "预约提交成功" in joined or "申请提交成功" in joined or "预约成功" in joined:
                 self._log("预约提交成功！", "success")
+                self._close_success_dialog(driver)
                 return SubmitResult.SUCCESS
             if "验证码" in joined and ("错误" in joined or "不正确" in joined):
                 return SubmitResult.CAPTCHA_ERROR
@@ -465,6 +453,32 @@ class SeatGrabber:
             if imgs:
                 driver.execute_script("arguments[0].click();", imgs[-1])
                 self._log("已点击验证码图片刷新", "info")
+        except Exception:
+            pass
+
+    def _collect_result_text(self, driver) -> str:
+        """收集提交结果文本：消息 toast（el-message）和弹窗（el-dialog）都算。"""
+        texts = []
+        # 页面顶部 transient 消息提示
+        for m in driver.find_elements(*SELECTORS["message"]):
+            t = (m.text or "").strip()
+            if t:
+                texts.append(t)
+        # 弹窗内容（预约成功后的确认弹窗等）
+        for d in driver.find_elements(By.XPATH, '//div[contains(@class,"el-dialog")]'):
+            t = (d.text or "").strip()
+            if t:
+                texts.append(t)
+        return " ".join(texts)
+
+    def _close_success_dialog(self, driver):
+        """预约成功弹窗出现后，点击【确认】关闭（失败也忽略，不影响成功判定）。"""
+        try:
+            btns = driver.find_elements(
+                By.XPATH, '//div[contains(@class,"el-dialog")]//button[.//span[text()="确认"]]')
+            if btns:
+                driver.execute_script("arguments[0].click();", btns[0])
+                self._log("已点击成功弹窗的【确认】", "info")
         except Exception:
             pass
 
