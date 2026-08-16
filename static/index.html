@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>图书馆抢座机器人</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="container">
+
+  <header class="header">
+    <div class="title-row">
+      <h1>📚 图书馆抢座机器人</h1>
+      <span id="state-badge" class="badge badge-idle">空闲</span>
+    </div>
+    <div class="status-row">
+      <span>阶段：<b id="stage-text">—</b></span>
+      <span>已轮询：<b id="poll-text">0</b> 次</span>
+      <span>运行时长：<b id="uptime-text">—</b></span>
+    </div>
+  </header>
+
+  <section class="card control-card">
+    <div class="btn-group">
+      <button id="btn-start" class="btn btn-start">▶ 开始抢座</button>
+      <button id="btn-stop" class="btn btn-stop" disabled>⏹ 停止</button>
+    </div>
+    <p id="control-hint" class="hint">配置好下方参数后点击「开始抢座」。抢座时浏览器会在这台电脑上打开，请勿关闭。</p>
+  </section>
+
+  <section class="card config-card">
+    <h2>⚙️ 配置</h2>
+    <div class="form-grid">
+      <label>学号
+        <input id="cfg-username" type="text" placeholder="学号" autocomplete="off">
+      </label>
+      <label>密码
+        <input id="cfg-password" type="password" placeholder="密码" autocomplete="off">
+      </label>
+      <label>场馆名
+        <input id="cfg-room" type="text" placeholder="红湖厅">
+      </label>
+      <label>首选开始时间
+        <input id="cfg-start-time" type="text" placeholder="17:20">
+      </label>
+      <label>轮询间隔（秒，最小）
+        <input id="cfg-poll-min" type="number" step="0.5" min="5">
+      </label>
+      <label>轮询间隔（秒，最大）
+        <input id="cfg-poll-max" type="number" step="0.5" min="5">
+      </label>
+      <label>验证码重试次数
+        <input id="cfg-captcha-retry" type="number" min="1" max="10">
+      </label>
+      <label>登录超时（秒）
+        <input id="cfg-login-timeout" type="number" min="5">
+      </label>
+      <label class="check-row">无头模式（不开浏览器窗口）
+        <input id="cfg-headless" type="checkbox">
+      </label>
+    </div>
+    <div class="btn-group">
+      <button id="btn-save" class="btn btn-save">💾 保存配置</button>
+    </div>
+  </section>
+
+  <section class="card log-card">
+    <div class="log-head">
+      <h2>📜 实时日志</h2>
+      <div class="btn-group">
+        <button id="btn-pause" class="btn btn-small">⏸ 暂停滚动</button>
+        <button id="btn-clear" class="btn btn-small">🗑 清空</button>
+      </div>
+    </div>
+    <div id="log-panel" class="log-panel"></div>
+  </section>
+
+  <footer class="footer">
+    <p>⚠️ 抢座任务在本机执行（Edge 浏览器在本机打开）；局域网设备（如手机）仅可查看状态与操作开关。</p>
+    <p>日志不会自动保存到文件；刷新页面会重放最近 200 条日志。</p>
+  </footer>
+
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

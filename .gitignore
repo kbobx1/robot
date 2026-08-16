@@ -4,6 +4,9 @@
 # 验证码截图（运行时生成）
 captcha.png
 
+# 错误截图（运行时生成）
+error_*.png
+
 # Python
 __pycache__/
 *.pyc

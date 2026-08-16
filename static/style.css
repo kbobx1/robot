@@ -1,0 +1,112 @@
+/* 图书馆抢座机器人 —— 样式 */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  background: #f0f2f5;
+  color: #1f2329;
+  line-height: 1.6;
+}
+
+.container { max-width: 860px; margin: 0 auto; padding: 20px 16px 40px; }
+
+/* 头部 */
+.header {
+  background: linear-gradient(135deg, #1e5eff, #6a5cff);
+  color: #fff;
+  border-radius: 12px;
+  padding: 18px 22px;
+  margin-bottom: 16px;
+  box-shadow: 0 4px 14px rgba(30, 94, 255, .25);
+}
+.title-row { display: flex; align-items: center; justify-content: space-between; }
+.title-row h1 { font-size: 22px; }
+.status-row { margin-top: 10px; display: flex; gap: 24px; flex-wrap: wrap; font-size: 13px; opacity: .95; }
+
+/* 徽章 */
+.badge {
+  display: inline-block; padding: 3px 14px; border-radius: 999px;
+  font-size: 13px; font-weight: 600; background: rgba(255,255,255,.22);
+}
+.badge-idle { background: rgba(255,255,255,.25); }
+.badge-running { background: #2ecc71; color: #fff; animation: pulse 1.6s infinite; }
+.badge-success { background: #f1c40f; color: #333; }
+.badge-stopped { background: #95a5a6; color: #fff; }
+.badge-error { background: #e74c3c; color: #fff; }
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .55; }
+}
+
+/* 卡片 */
+.card {
+  background: #fff; border-radius: 12px; padding: 18px 22px;
+  margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.06);
+}
+.card h2 { font-size: 16px; margin-bottom: 14px; }
+
+.btn-group { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.btn {
+  border: none; border-radius: 8px; padding: 10px 20px; font-size: 15px;
+  font-weight: 600; cursor: pointer; color: #fff; transition: transform .05s, opacity .15s;
+}
+.btn:active { transform: scale(.97); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn-start { background: #2ecc71; }
+.btn-start:hover:not(:disabled) { background: #27ae60; }
+.btn-stop { background: #e74c3c; }
+.btn-stop:hover:not(:disabled) { background: #c0392b; }
+.btn-save { background: #1e5eff; }
+.btn-save:hover:not(:disabled) { background: #1748cc; }
+.btn-small { background: #7f8c8d; padding: 6px 14px; font-size: 13px; }
+.btn-small:hover:not(:disabled) { background: #6b7a7b; }
+
+.hint { margin-top: 10px; font-size: 13px; color: #7f8c8d; }
+
+/* 配置表单 */
+.form-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px 16px;
+}
+.form-grid label { display: flex; flex-direction: column; font-size: 13px; color: #57606a; }
+.form-grid input[type="text"],
+.form-grid input[type="password"],
+.form-grid input[type="number"] {
+  margin-top: 4px; padding: 8px 10px; border: 1px solid #d7dbe2;
+  border-radius: 8px; font-size: 14px; outline: none;
+}
+.form-grid input:focus { border-color: #1e5eff; box-shadow: 0 0 0 3px rgba(30,94,255,.12); }
+.check-row { flex-direction: row !important; align-items: center; gap: 8px; }
+.check-row input { width: 18px; height: 18px; }
+.config-card .btn-group { margin-top: 16px; }
+
+/* 日志 */
+.log-card { padding-bottom: 14px; }
+.log-head { display: flex; justify-content: space-between; align-items: center; }
+.log-head h2 { margin-bottom: 0; }
+.log-panel {
+  margin-top: 12px; height: 320px; overflow-y: auto; background: #1e1e2e;
+  border-radius: 10px; padding: 10px 12px; font-family: Consolas, "Courier New", monospace;
+  font-size: 13px; color: #cdd6f4;
+}
+.log-line { padding: 1px 0; white-space: pre-wrap; word-break: break-all; }
+.log-line .t { color: #6c7086; margin-right: 8px; }
+.log-line.info .m { color: #cdd6f4; }
+.log-line.success .m { color: #a6e3a1; }
+.log-line.warning .m { color: #f9e2af; }
+.log-line.error .m { color: #f38ba8; }
+.log-empty { color: #6c7086; font-style: italic; }
+
+/* 底部说明 */
+.footer { font-size: 12px; color: #98a1ab; text-align: center; margin-top: 8px; }
+
+/* Toast 提示 */
+.toast {
+  position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%);
+  background: #2d3436; color: #fff; padding: 10px 22px; border-radius: 8px;
+  font-size: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.3); z-index: 99;
+  transition: opacity .25s;
+}
+.toast.error { background: #e74c3c; }
+.toast.hidden { opacity: 0; pointer-events: none; }
